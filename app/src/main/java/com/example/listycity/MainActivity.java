@@ -1,73 +1,56 @@
 package com.example.listycity;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ListView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
 import java.util.ArrayList;
-import java.util.Arrays;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity
+        implements AddCityFragment.AddCityDialogListener {
 
-    ListView cityList;
-    Button btnAdd, btnDelete;
+    private ArrayList<City> dataList;
+    private ListView cityList;
+    private CityArrayAdapter cityAdapter;
 
-    ArrayAdapter<String> cityAdapter;
-    ArrayList<String> dataList;
-
-    int selectedIndex = -1;
+    @Override
+    public void addCity(City city) {
+        cityAdapter.notifyDataSetChanged();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        String[] cities = {"Edmonton", "Vancouver", "Toronto"};
+        String[] provinces = {"AB", "BC", "ON"};
+
+        dataList = new ArrayList<>();
+
+        for (int i = 0; i < cities.length; i++) {
+            dataList.add(new City(cities[i], provinces[i]));
+        }
+
         cityList = findViewById(R.id.city_list);
-        btnAdd = findViewById(R.id.btnAdd);
-        btnDelete = findViewById(R.id.btnDelete);
-
-        String[] cities = {"Edmonton", "Vancouver", "Moscow", "Sydney", "Berlin" , "Veinna", "Tokyo", "Beijing" , "Osaka", "New Delhi"};
-        dataList = new ArrayList<>(Arrays.asList(cities));
-
-        cityAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, dataList);
+        cityAdapter = new CityArrayAdapter(this, dataList);
         cityList.setAdapter(cityAdapter);
 
-        // tap city to select
         cityList.setOnItemClickListener((parent, view, position, id) -> {
-            selectedIndex = position;
+            City selectedCity = dataList.get(position);
+
+            AddCityFragment fragment =
+                    AddCityFragment.newInstance(selectedCity);
+
+            fragment.show(getSupportFragmentManager(), "Edit City");
         });
 
-        // ADD CITY
-        btnAdd.setOnClickListener(v -> {
-            EditText input = new EditText(this);
-            input.setHint("Enter city name");
-
-            new AlertDialog.Builder(this)
-                    .setTitle("Add City")
-                    .setView(input)
-                    .setPositiveButton("CONFIRM", (dialog, which) -> {
-                        String cityName = input.getText().toString().trim();
-                        if (!cityName.isEmpty()) {
-                            dataList.add(cityName);
-                            cityAdapter.notifyDataSetChanged();
-                        }
-                    })
-                    .setNegativeButton("CANCEL", null)
-                    .show();
-        });
-
-        // DELETE CITY
-        btnDelete.setOnClickListener(v -> {
-            if (selectedIndex != -1) {
-                dataList.remove(selectedIndex);
-                cityAdapter.notifyDataSetChanged();
-                selectedIndex = -1;
-            }
+        FloatingActionButton fab = findViewById(R.id.button_add_city);
+        fab.setOnClickListener(v -> {
+            new AddCityFragment().show(getSupportFragmentManager(), "Add City");
         });
     }
 }
